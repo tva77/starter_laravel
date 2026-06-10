@@ -6,6 +6,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -61,9 +62,15 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         return $this->units;
     }
 
+    public function canAccessTenant(
+        Model $tenant
+    ): bool {
+        return $this->units->contains($tenant);
+    }
+
     public function currentTenant(): ?Unit
     {
-        return $this->belongsTo(Unit::class, 'current_unit_id')->first();
+        return $this->currentUnit;
     }
 
     public function units(): BelongsToMany
@@ -74,11 +81,6 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     public function currentUnit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'current_unit_id');
-    }
-
-    public function frontpage(): BelongsTo
-    {
-        return $this->belongsTo(SystemProgram::class, 'frontpage_id');
     }
 
     public function logs(): HasMany

@@ -40,7 +40,7 @@ class UfSeeder extends Seeder
         ];
 
         foreach ($ufs as $uf) {
-            Uf::create($uf);
+            Uf::firstOrCreate(['sigla' => $uf['sigla']], $uf);
         }
     }
 }

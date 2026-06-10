@@ -2,7 +2,6 @@
 
 namespace App\Providers\Filament;
 
-use App\Models\Unit;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -28,9 +27,6 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->passwordReset()
-            ->emailVerification()
-            ->profile()
             ->colors([
                 'primary' => Color::Blue,
                 'danger' => Color::Red,
@@ -44,15 +40,10 @@ class AdminPanelProvider extends PanelProvider
                 Pages\Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            ->widgets([
-                Widgets\AccountWidget::class,
-                Widgets\FilamentInfoWidget::class,
-            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
-                AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
@@ -62,19 +53,12 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
-            ->tenant(Unit::class)
-            ->tenantMenuItems([
-                'register' => ['label' => 'Nova Unidade'],
-                'profile' => ['label' => 'Configurações da Unidade'],
-            ])
             ->navigationGroups([
                 'Administração',
                 'Localidades',
                 'Sistema',
             ])
             ->sidebarCollapsibleOnDesktop()
-            ->brandName('Starter Laravel')
-            ->databaseNotifications()
-            ->databaseNotificationsPolling('30s');
+            ->brandName('Starter Laravel');
     }
 }

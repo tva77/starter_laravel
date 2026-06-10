@@ -8,4 +8,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateCidade extends CreateRecord
 {
     protected static string $resource = CidadeResource::class;
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

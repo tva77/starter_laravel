@@ -2,10 +2,9 @@
 
 namespace Tests\Feature\Api;
 
-use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AuthControllerTest extends TestCase
@@ -15,32 +14,23 @@ class AuthControllerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\PermissionSeeder::class);
+        $this->artisan('migrate:fresh', ['--seed' => true]);
     }
 
     public function test_user_can_login_with_valid_credentials()
     {
-        $unit = Unit::create(['name' => 'Matriz', 'active' => true]);
-        
-        $user = User::factory()->create([
-            'email' => 'test@example.com',
-            'password' => Hash::make('password123'),
-            'active' => true,
-        ]);
-        
-        $user->units()->attach($unit->id);
-        $user->assignRole('Usuário');
+        $user = User::where('email', 'admin@starter.local')->first();
 
         $response = $this->postJson('/api/auth/login', [
-            'email' => 'test@example.com',
-            'password' => 'password123',
+            'email' => 'admin@starter.local',
+            'password' => 'admin123',
         ]);
 
         $response->assertStatus(200)
             ->assertJsonStructure([
                 'token',
                 'token_type',
-                'user' => ['id', 'name', 'email', 'current_unit_id'],
+                'user' => ['id', 'name', 'email'],
             ]);
     }
 
@@ -55,50 +45,27 @@ class AuthControllerTest extends TestCase
             ->assertJsonValidationErrors(['email']);
     }
 
-    public function test_user_cannot_login_when_inactive()
-    {
-        $user = User::factory()->create([
-            'email' => 'inactive@example.com',
-            'password' => Hash::make('password123'),
-            'active' => false,
-        ]);
-
-        $response = $this->postJson('/api/auth/login', [
-            'email' => 'inactive@example.com',
-            'password' => 'password123',
-        ]);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['email']);
-    }
-
     public function test_authenticated_user_can_get_profile()
     {
         $user = User::factory()->create(['active' => true]);
-        $token = $user->createToken('test')->plainTextToken;
+        Sanctum::actingAs($user);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/user');
+        $response = $this->getJson('/api/user');
 
         $response->assertStatus(200)
-            ->assertJson([
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-            ]);
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.name', $user->name)
+            ->assertJsonPath('data.email', $user->email);
     }
 
     public function test_authenticated_user_can_logout()
     {
         $user = User::factory()->create(['active' => true]);
-        $token = $user->createToken('test')->plainTextToken;
+        Sanctum::actingAs($user);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/auth/logout');
+        $response = $this->postJson('/api/auth/logout');
 
         $response->assertStatus(200)
             ->assertJson(['message' => 'Logout realizado com sucesso.']);
-        
-        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 }

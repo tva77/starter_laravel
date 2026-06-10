@@ -49,11 +49,16 @@ Sistema base construído com Laravel 11 e Filament PHP 3.x.
    php artisan serve
    ```
 
+7. Matar o servidor 
+```bash
+   kill $(lsof -ti :8000) && echo "Killed processes on port 8000"
+   ```
+
 ## Acesso
 
 - **Admin Panel**: http://localhost:8000/admin
 - **API Base URL**: http://localhost:8000/api
-- **Login**: admin@starter.local / admin
+- **Login**: admin@starter.local / admin123
 
 ## Funcionalidades
 

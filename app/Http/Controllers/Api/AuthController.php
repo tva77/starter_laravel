@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\LoginRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\AccessLogService;
 use App\Services\LogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -12,17 +15,12 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     public function __construct(
-        private LogService $logService
+        private LogService $logService,
+        private AccessLogService $accessLogService
     ) {}
 
-    public function login(Request $request)
+    public function login(LoginRequest $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-            'device_name' => 'nullable|string',
-        ]);
-
         $user = User::where('email', $request->email)
             ->where('active', true)
             ->first();
@@ -36,6 +34,13 @@ class AuthController extends Controller
         $deviceName = $request->device_name ?? 'API Client';
         $token = $user->createToken($deviceName)->plainTextToken;
 
+        // Register access log
+        $this->accessLogService->registerLogin(
+            user: $user,
+            login: $user->email
+        );
+
+        // Also log to system_logs for compatibility
         $this->logService->log(
             user: $user,
             action: 'api_login',
@@ -43,47 +48,48 @@ class AuthController extends Controller
             userAgent: $request->userAgent()
         );
 
+        $user->load(['currentUnit', 'units', 'roles', 'permissions']);
+
         return response()->json([
             'token' => $token,
             'token_type' => 'Bearer',
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'current_unit_id' => $user->current_unit_id,
-            ],
+            'user' => new UserResource($user),
         ]);
     }
 
     public function user(Request $request)
     {
         $user = $request->user();
-        
-        return response()->json([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'roles' => $user->roles->pluck('name'),
-            'permissions' => $user->getAllPermissions()->pluck('name'),
-            'current_unit_id' => $user->current_unit_id,
-            'units' => $user->units->map(fn ($unit) => [
-                'id' => $unit->id,
-                'name' => $unit->name,
-                'uuid' => $unit->uuid,
-            ]),
-        ]);
+        $user->load(['currentUnit', 'units', 'roles', 'permissions']);
+
+        return new UserResource($user);
     }
 
     public function logout(Request $request)
     {
-        $this->logService->log(
-            user: $request->user(),
-            action: 'api_logout',
-            ipAddress: $request->ip(),
-            userAgent: $request->userAgent()
-        );
+        // Delete current access token if it exists
+        if ($request->user()->currentAccessToken()) {
+            $request->user()->currentAccessToken()->delete();
+        }
 
-        $request->user()->currentAccessToken()->delete();
+        // Register logout in access log (skip if no session)
+        try {
+            $this->accessLogService->registerLogout();
+        } catch (\Exception $e) {
+            // Ignore logging errors during logout
+        }
+
+        // Also log to system_logs for compatibility (skip if error)
+        try {
+            $this->logService->log(
+                user: $request->user(),
+                action: 'api_logout',
+                ipAddress: $request->ip(),
+                userAgent: $request->userAgent()
+            );
+        } catch (\Exception $e) {
+            // Ignore logging errors during logout
+        }
 
         return response()->json([
             'message' => 'Logout realizado com sucesso.',
@@ -93,9 +99,9 @@ class AuthController extends Controller
     public function refresh(Request $request)
     {
         $user = $request->user();
-        
+
         $request->user()->currentAccessToken()->delete();
-        
+
         $token = $user->createToken('API Client')->plainTextToken;
 
         return response()->json([

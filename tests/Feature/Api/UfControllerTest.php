@@ -4,7 +4,9 @@ namespace Tests\Feature\Api;
 
 use App\Models\Uf;
 use App\Models\User;
+use Database\Seeders\UfSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class UfControllerTest extends TestCase
@@ -14,16 +16,15 @@ class UfControllerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\UfSeeder::class);
+        $this->artisan('migrate:fresh', ['--seed' => true]);
     }
 
     public function test_can_list_ufs()
     {
         $user = User::factory()->create(['active' => true]);
-        $token = $user->createToken('test')->plainTextToken;
+        Sanctum::actingAs($user);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/ufs');
+        $response = $this->getJson('/api/ufs?per_page=100');
 
         $response->assertStatus(200)
             ->assertJsonCount(27, 'data');
@@ -32,10 +33,9 @@ class UfControllerTest extends TestCase
     public function test_can_search_ufs()
     {
         $user = User::factory()->create(['active' => true]);
-        $token = $user->createToken('test')->plainTextToken;
+        Sanctum::actingAs($user);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/ufs?search=São');
+        $response = $this->getJson('/api/ufs?search=São');
 
         $response->assertStatus(200)
             ->assertJsonPath('data.0.sigla', 'SP');
@@ -44,19 +44,16 @@ class UfControllerTest extends TestCase
     public function test_can_show_single_uf()
     {
         $user = User::factory()->create(['active' => true]);
-        $token = $user->createToken('test')->plainTextToken;
-        
+        Sanctum::actingAs($user);
+
         $uf = Uf::where('sigla', 'SP')->first();
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson("/api/ufs/{$uf->id}");
+        $response = $this->getJson("/api/ufs/{$uf->id}");
 
         $response->assertStatus(200)
-            ->assertJson([
-                'id' => $uf->id,
-                'sigla' => 'SP',
-                'nome' => 'São Paulo',
-            ]);
+            ->assertJsonPath('data.id', $uf->id)
+            ->assertJsonPath('data.sigla', 'SP')
+            ->assertJsonPath('data.nome', 'São Paulo');
     }
 
     public function test_unauthenticated_user_cannot_access_ufs()

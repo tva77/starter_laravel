@@ -3,43 +3,57 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CidadeResource;
+use App\Http\Resources\UfResource;
 use App\Models\Uf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class UfController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Uf::query();
+        $cacheKey = 'ufs:'.md5(json_encode($request->only(['search', 'per_page'])));
 
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('nome', 'ilike', "%{$search}%")
-                  ->orWhere('sigla', 'ilike', "%{$search}%");
-            });
-        }
+        $ufs = Cache::remember($cacheKey, 3600, function () use ($request) {
+            $query = Uf::query();
 
-        $ufs = $query->orderBy('nome')->paginate($request->per_page ?? 15);
+            if ($request->has('search')) {
+                $search = strtolower($request->search);
+                $query->where(function ($q) use ($search) {
+                    $q->whereRaw('LOWER(nome) like ?', ["%{$search}%"])
+                        ->orWhereRaw('LOWER(sigla) like ?', ["%{$search}%"]);
+                });
+            }
 
-        return response()->json($ufs);
+            return $query->orderBy('nome')->paginate($request->per_page ?? 15);
+        });
+
+        return UfResource::collection($ufs);
     }
 
     public function show(Uf $uf)
     {
-        return response()->json($uf);
+        return Cache::remember("uf:{$uf->id}", 3600, function () use ($uf) {
+            return new UfResource($uf);
+        });
     }
 
     public function cidades(Uf $uf, Request $request)
     {
-        $query = $uf->cidades();
+        $cacheKey = "uf:{$uf->id}:cidades:".md5(json_encode($request->only(['search', 'per_page'])));
 
-        if ($request->has('search')) {
-            $query->where('nome', 'ilike', "%{$request->search}%");
-        }
+        $cidades = Cache::remember($cacheKey, 3600, function () use ($uf, $request) {
+            $query = $uf->cidades();
 
-        $cidades = $query->orderBy('nome')->paginate($request->per_page ?? 15);
+            if ($request->has('search')) {
+                $search = strtolower($request->search);
+                $query->whereRaw('LOWER(nome) like ?', ["%{$search}%"]);
+            }
 
-        return response()->json($cidades);
+            return $query->orderBy('nome')->paginate($request->per_page ?? 15);
+        });
+
+        return CidadeResource::collection($cidades);
     }
 }

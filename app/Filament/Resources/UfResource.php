@@ -9,15 +9,41 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 
 class UfResource extends Resource
 {
     protected static ?string $model = Uf::class;
+
     protected static ?string $navigationIcon = 'heroicon-o-map';
+
     protected static ?string $modelLabel = 'UF';
+
     protected static ?string $pluralModelLabel = 'UFs';
+
     protected static ?string $navigationGroup = 'Localidades';
+
     protected static ?int $navigationSort = 10;
+
+    public static function canAccess(): bool
+    {
+        return Auth::user()?->checkPermissionTo('access:UfResource') ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return Auth::user()?->checkPermissionTo('create:UfResource') ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return Auth::user()?->checkPermissionTo('edit:UfResource') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return Auth::user()?->checkPermissionTo('delete:UfResource') ?? false;
+    }
 
     public static function form(Form $form): Form
     {

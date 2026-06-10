@@ -9,14 +9,41 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 
 class UnitResource extends Resource
 {
     protected static ?string $model = Unit::class;
+
     protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
+
+    protected static ?string $navigationGroup = 'Administração';
+
     protected static ?string $modelLabel = 'Unidade';
+
     protected static ?string $pluralModelLabel = 'Unidades';
+
     protected static ?int $navigationSort = 1;
+
+    public static function canAccess(): bool
+    {
+        return Auth::user()?->checkPermissionTo('access:UnitResource') ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return Auth::user()?->checkPermissionTo('create:UnitResource') ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return Auth::user()?->checkPermissionTo('edit:UnitResource') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return Auth::user()?->checkPermissionTo('delete:UnitResource') ?? false;
+    }
 
     public static function form(Form $form): Form
     {

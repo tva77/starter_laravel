@@ -2,28 +2,34 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\LogService;
+use App\Services\RequestLogService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
 class LogRequest
 {
-    public function __construct(
-        private LogService $logService
-    ) {}
+    private float $startTime;
 
     public function handle(Request $request, Closure $next): Response
     {
+        $this->startTime = microtime(true);
+
         $response = $next($request);
-        
-        if (in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
-            $this->logService->log(
+
+        $duration = microtime(true) - $this->startTime;
+
+        try {
+            $requestLogService = App::make(RequestLogService::class);
+            $requestLogService->register(
+                request: $request,
                 user: $request->user(),
-                action: strtolower($request->method()) . '_request',
-                ipAddress: $request->ip(),
-                userAgent: $request->userAgent()
+                endpoint: $request->route()?->getName() ?? $request->path(),
+                duration: $duration
             );
+        } catch (\Throwable) {
+            // Silently ignore logging failures to avoid breaking the application.
         }
 
         return $response;

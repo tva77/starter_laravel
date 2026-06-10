@@ -9,15 +9,44 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
+
     protected static ?string $navigationIcon = 'heroicon-o-users';
+
+    protected static ?string $navigationGroup = 'Administração';
+
     protected static ?string $modelLabel = 'Usuário';
+
     protected static ?string $pluralModelLabel = 'Usuários';
+
     protected static ?int $navigationSort = 2;
+
+    public static function canAccess(): bool
+    {
+        return Auth::user()?->checkPermissionTo('access:UserResource') ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return Auth::user()?->checkPermissionTo('create:UserResource') ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return Auth::user()?->checkPermissionTo('edit:UserResource') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return Auth::user()?->checkPermissionTo('delete:UserResource') ?? false;
+    }
 
     public static function form(Form $form): Form
     {
@@ -40,7 +69,7 @@ class UserResource extends Resource
                             ->password()
                             ->required(fn (string $context): bool => $context === 'create')
                             ->dehydrateStateUsing(fn ($state) => Hash::make($state))
-                            ->dehydrated(fn ($state) => filled($state))
+                            ->dehydrated(fn ($state) => ! empty($state))
                             ->revealable(),
                     ])
                     ->columns(2),
@@ -69,6 +98,26 @@ class UserResource extends Resource
                             ->searchable(),
                     ])
                     ->columns(2),
+
+                Forms\Components\Section::make('Grupos e Permissões')
+                    ->schema([
+                        Forms\Components\Select::make('roles')
+                            ->label('Grupos (Roles)')
+                            ->multiple()
+                            ->relationship('roles', 'name')
+                            ->options(Role::all()->pluck('name', 'id'))
+                            ->searchable()
+                            ->preload()
+                            ->columnSpanFull(),
+                        Forms\Components\Select::make('permissions')
+                            ->label('Permissões Diretas')
+                            ->multiple()
+                            ->relationship('permissions', 'name')
+                            ->options(Permission::all()->pluck('name', 'id'))
+                            ->searchable()
+                            ->preload()
+                            ->columnSpanFull(),
+                    ]),
             ]);
     }
 
@@ -93,6 +142,11 @@ class UserResource extends Resource
                 Tables\Columns\IconColumn::make('two_factor_enabled')
                     ->label('2FA')
                     ->boolean(),
+                Tables\Columns\TextColumn::make('roles.name')
+                    ->label('Grupos')
+                    ->badge()
+                    ->separator(',')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Criado em')
                     ->dateTime('d/m/Y H:i')
