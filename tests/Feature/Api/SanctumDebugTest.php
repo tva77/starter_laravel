@@ -2,30 +2,41 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\PersonalAccessToken;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SanctumDebugTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_sanctum_token_auth()
+    /**
+     * Regression test: the token ID embedded in plainTextToken must match the
+     * actual row written to personal_access_tokens. On SQLite, a query-logging
+     * listener can clobber PDO::lastInsertId(), causing a mismatch and making
+     * every token look invalid to Sanctum.
+     */
+    public function test_created_token_id_matches_database_row(): void
     {
         $user = User::factory()->create(['active' => true, 'email_verified_at' => now()]);
 
-        echo "\nDB: ".DB::connection()->getDatabaseName()."\n";
-        echo 'Created user ID: '.$user->id."\n";
-        echo 'PAT count: '.PersonalAccessToken::count()."\n";
+        $newToken = $user->createToken('test');
+        $prefix = (int) explode('|', $newToken->plainTextToken)[0];
 
-        $token = $user->createToken('test')->plainTextToken;
-        echo 'Token: '.substr($token, 0, 15)."...\n";
-        echo 'PAT after: '.PersonalAccessToken::count()."\n";
+        $this->assertNotNull(
+            PersonalAccessToken::find($prefix),
+            "Token ID {$prefix} not found in personal_access_tokens — lastInsertId mismatch detected"
+        );
+    }
 
-        $response = $this->withToken($token)->getJson('/api/user');
-        echo 'HTTP Status: '.$response->getStatusCode()."\n";
-        echo 'Response: '.$response->getContent()."\n";
+    public function test_sanctum_token_auth(): void
+    {
+        $user = User::factory()->create(['active' => true, 'email_verified_at' => now()]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/user')->assertOk();
     }
 }

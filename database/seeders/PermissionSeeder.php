@@ -48,6 +48,12 @@ class PermissionSeeder extends Seeder
 
             'access:SystemLogResource',
             'view:SystemLogResource',
+
+            'access:SystemRequestLogResource',
+            'delete:SystemRequestLogResource',
+
+            'access:SystemSqlLogResource',
+            'delete:SystemSqlLogResource',
         ];
 
         // Cria permissões usando DB direto para evitar cache

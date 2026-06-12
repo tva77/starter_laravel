@@ -74,7 +74,7 @@ class AuthController extends Controller
 
         // Register logout in access log (skip if no session)
         try {
-            $this->accessLogService->registerLogout();
+            $this->accessLogService->registerLogout(userId: $request->user()->id);
         } catch (\Exception $e) {
             // Ignore logging errors during logout
         }

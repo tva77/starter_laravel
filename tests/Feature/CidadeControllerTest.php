@@ -22,7 +22,7 @@ class CidadeControllerTest extends TestCase
         $this->user = User::factory()->create();
         Sanctum::actingAs($this->user);
 
-        $this->artisan('migrate:fresh', ['--seed' => true]);
+        $this->seed();
     }
 
     public function test_can_list_cidades(): void
@@ -120,5 +120,14 @@ class CidadeControllerTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.nome', 'São Paulo');
+    }
+
+    public function test_show_nonexistent_cidade_returns_404(): void
+    {
+        // Regression: GET /api/cidades/{id} must return 404 for deleted/missing rows,
+        // not a 500. Confirmed in production where id=1 (São Paulo) was deleted by a user.
+        $response = $this->getJson('/api/cidades/99999');
+
+        $response->assertStatus(404);
     }
 }

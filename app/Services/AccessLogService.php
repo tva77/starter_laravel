@@ -30,22 +30,27 @@ class AccessLogService
         ]);
     }
 
-    public function registerLogout(?string $sessionId = null): ?SystemAccessLog
+    public function registerLogout(?string $sessionId = null, ?int $userId = null): ?SystemAccessLog
     {
         try {
-            $sessionId = $sessionId ?? session_id();
+            $sessionId = $sessionId ?? session_id() ?: null;
         } catch (\Exception $e) {
             $sessionId = null;
         }
 
-        if (! $sessionId) {
+        $query = SystemAccessLog::whereNull('logout_time')->latest();
+
+        if ($sessionId) {
+            $query->where('session_id', $sessionId);
+        } elseif ($userId) {
+            // Stateless API requests have no PHP session; fall back to the most
+            // recent open session for the authenticated user.
+            $query->where('user_id', $userId);
+        } else {
             return null;
         }
 
-        $log = SystemAccessLog::where('session_id', $sessionId)
-            ->whereNull('logout_time')
-            ->latest()
-            ->first();
+        $log = $query->first();
 
         if ($log) {
             $log->update(['logout_time' => now()]);
