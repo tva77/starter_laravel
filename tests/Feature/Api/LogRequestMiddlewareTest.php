@@ -193,11 +193,7 @@ class LogRequestMiddlewareTest extends TestCase
         $this->assertEquals('api.ufs.index', $log->endpoint);
         $this->assertEquals($user->id, $log->user_id);
         $this->assertEquals($user->email, $log->login);
-        $this->assertEquals(123, $log->request_duration);
         $this->assertNotNull($log->logdate);
-        $this->assertEquals(now()->format('Y'), $log->log_year);
-        $this->assertEquals(now()->format('m'), $log->log_month);
-        $this->assertEquals(now()->format('d'), $log->log_day);
     }
 
     public function test_request_log_service_handles_null_user(): void

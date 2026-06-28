@@ -18,23 +18,14 @@ class SystemLog extends Model
         'action',
         'table_name',
         'row_id',
-        'column_name',
         'old_value',
         'new_value',
-        'old_values',
-        'new_values',
         'ip_address',
         'user_agent',
         'transaction_id',
-        'log_trace',
-        'class_name',
-        'php_sapi',
     ];
 
-    protected $casts = [
-        'old_values' => 'array',
-        'new_values' => 'array',
-    ];
+    protected $casts = [];
 
     public function user(): BelongsTo
     {

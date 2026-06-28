@@ -18,6 +18,13 @@ class LogRequest
 
         $response = $next($request);
 
+        $isCli = php_sapi_name() === 'cli';
+        $isApi = $request->is('api/*');
+
+        if (!$isCli && !$isApi) {
+            return $response;
+        }
+
         $duration = microtime(true) - $this->startTime;
 
         try {

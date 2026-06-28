@@ -19,9 +19,6 @@ class SystemRequestLogFactory extends Factory
         return [
             'endpoint' => $endpoint,
             'logdate' => $now,
-            'log_year' => $now->format('Y'),
-            'log_month' => $now->format('m'),
-            'log_day' => $now->format('d'),
             'session_id' => fake()->uuid(),
             'user_id' => null,
             'login' => fake()->optional()->safeEmail(),
@@ -34,8 +31,6 @@ class SystemRequestLogFactory extends Factory
             'query_string' => null,
             'request_headers' => ['Accept' => 'application/json'],
             'request_body' => null,
-            'request_duration' => fake()->numberBetween(5, 500),
-            'php_sapi' => 'fpm-fcgi',
         ];
     }
 }

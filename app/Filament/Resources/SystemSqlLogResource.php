@@ -49,20 +49,12 @@ class SystemSqlLogResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\TextInput::make('statement_type')
-                    ->label('Tipo'),
                 Forms\Components\TextInput::make('login')
                     ->label('Usuário'),
-                Forms\Components\TextInput::make('execution_time')
-                    ->label('Tempo (ms)')
-                    ->suffix('ms'),
                 Forms\Components\DateTimePicker::make('logdate')
                     ->label('Data/Hora'),
                 Forms\Components\Textarea::make('sql_command')
                     ->label('SQL')
-                    ->columnSpanFull(),
-                Forms\Components\Textarea::make('log_trace')
-                    ->label('Stack Trace')
                     ->columnSpanFull(),
             ]);
     }
@@ -71,17 +63,6 @@ class SystemSqlLogResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('statement_type')
-                    ->label('Tipo')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'SELECT' => 'info',
-                        'INSERT' => 'success',
-                        'UPDATE' => 'warning',
-                        'DELETE' => 'danger',
-                        default => 'gray',
-                    })
-                    ->sortable(),
                 Tables\Columns\TextColumn::make('sql_command')
                     ->label('SQL')
                     ->limit(70)
@@ -91,24 +72,12 @@ class SystemSqlLogResource extends Resource
                     ->label('Usuário')
                     ->searchable()
                     ->default('—'),
-                Tables\Columns\TextColumn::make('execution_time')
-                    ->label('Tempo')
-                    ->formatStateUsing(fn ($state) => $state !== null ? number_format($state, 2).' ms' : '—')
-                    ->sortable(),
                 Tables\Columns\TextColumn::make('logdate')
                     ->label('Data/Hora')
                     ->dateTime('d/m/Y H:i:s')
                     ->sortable(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('statement_type')
-                    ->label('Tipo')
-                    ->options([
-                        'INSERT' => 'INSERT',
-                        'UPDATE' => 'UPDATE',
-                        'DELETE' => 'DELETE',
-                        'OTHER' => 'OTHER',
-                    ]),
                 Tables\Filters\Filter::make('logdate')
                     ->label('Data')
                     ->form([
@@ -119,9 +88,6 @@ class SystemSqlLogResource extends Resource
                         ->when($data['from'], fn ($q) => $q->whereDate('logdate', '>=', $data['from']))
                         ->when($data['until'], fn ($q) => $q->whereDate('logdate', '<=', $data['until']))
                     ),
-                Tables\Filters\Filter::make('slow')
-                    ->label('Queries lentas (> 100ms)')
-                    ->query(fn ($query) => $query->where('execution_time', '>', 100)),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),

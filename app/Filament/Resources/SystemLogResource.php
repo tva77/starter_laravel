@@ -65,10 +65,14 @@ class SystemLogResource extends Resource
                 Forms\Components\TextInput::make('row_id')
                     ->label('ID do Registro')
                     ->numeric(),
-                Forms\Components\KeyValue::make('old_values')
-                    ->label('Valores Antigos'),
-                Forms\Components\KeyValue::make('new_values')
-                    ->label('Valores Novos'),
+                Forms\Components\Textarea::make('old_value')
+                    ->label('Valores Anteriores')
+                    ->columnSpanFull(),
+                Forms\Components\Textarea::make('new_value')
+                    ->label('Valores Novos')
+                    ->columnSpanFull(),
+                Forms\Components\TextInput::make('transaction_id')
+                    ->label('Transaction ID'),
                 Forms\Components\TextInput::make('ip_address')
                     ->label('IP')
                     ->maxLength(45),

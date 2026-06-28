@@ -58,9 +58,6 @@ class SystemRequestLogResource extends Resource
                     ->label('Usuário'),
                 Forms\Components\TextInput::make('access_ip')
                     ->label('IP'),
-                Forms\Components\TextInput::make('request_duration')
-                    ->label('Duração (ms)')
-                    ->suffix('ms'),
                 Forms\Components\DateTimePicker::make('logdate')
                     ->label('Data/Hora'),
                 Forms\Components\Textarea::make('request_uri')
@@ -102,10 +99,6 @@ class SystemRequestLogResource extends Resource
                     ->default('—'),
                 Tables\Columns\TextColumn::make('access_ip')
                     ->label('IP'),
-                Tables\Columns\TextColumn::make('request_duration')
-                    ->label('Duração')
-                    ->suffix(' ms')
-                    ->sortable(),
                 Tables\Columns\TextColumn::make('logdate')
                     ->label('Data/Hora')
                     ->dateTime('d/m/Y H:i:s')

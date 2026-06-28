@@ -37,6 +37,12 @@ class SqlLogService
             return null;
         }
 
+        if (($config['database'] ?? '') === ':memory:') {
+            // In-memory SQLite (tests): a new PDO connection would be a separate
+            // empty database. Use the main connection instead.
+            return null;
+        }
+
         try {
             self::$logPdo = new PDO('sqlite:'.$config['database']);
             self::$logPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -69,17 +75,17 @@ class SqlLogService
             return;
         }
 
+        self::$isLogging = true;
+
         // Skip logging during migrations or if table doesn't exist (testing environment)
         if (! Schema::hasTable('system_sql_logs')) {
+            self::$isLogging = false;
             return;
         }
-
-        self::$isLogging = true;
 
         try {
             $now = now();
             $user = auth()->user();
-            $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 10);
 
             // Write via a dedicated PDO connection (SQLite) or the main PDO
             // (other drivers). This prevents the log INSERT from changing
@@ -89,31 +95,20 @@ class SqlLogService
             $pdo = self::logPdo() ?? DB::getPdo();
             $stmt = $pdo->prepare(
                 'INSERT INTO system_sql_logs
-                    (logdate, log_year, log_month, log_day, login, database_name,
-                     sql_command, statement_type, access_ip, transaction_id,
-                     log_trace, session_id, class_name, php_sapi, execution_time,
-                     created_at, updated_at)
+                    (logdate, login, sql_command, access_ip, transaction_id,
+                     session_id, class_name, php_sapi)
                  VALUES
-                    (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    (?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->execute([
                 $now->toDateTimeString(),
-                $now->format('Y'),
-                $now->format('m'),
-                $now->format('d'),
                 $user?->email,
-                config('database.default'),
-                $sql,
-                $this->detectStatementType($sql),
+                $this->interpolateQuery($sql, $bindings),
                 request()->ip() ?? '127.0.0.1',
                 self::$transactionId,
-                $this->formatTrace($trace),
                 session_id() ?: null,
                 request()->route()?->getControllerClass() ?? '',
                 php_sapi_name(),
-                $time,
-                $now->toDateTimeString(),
-                $now->toDateTimeString(),
             ]);
         } catch (\Exception $e) {
             // Silently fail if logging fails (e.g., during testing or migrations)
@@ -138,34 +133,21 @@ class SqlLogService
         return false;
     }
 
-    private function detectStatementType(string $sql): string
+    private function interpolateQuery(string $sql, array $bindings): string
     {
-        $sqlUpper = strtoupper(trim($sql));
-        if (str_starts_with($sqlUpper, 'SELECT')) {
-            return 'SELECT';
-        }
-        if (str_starts_with($sqlUpper, 'INSERT')) {
-            return 'INSERT';
-        }
-        if (str_starts_with($sqlUpper, 'UPDATE')) {
-            return 'UPDATE';
-        }
-        if (str_starts_with($sqlUpper, 'DELETE')) {
-            return 'DELETE';
-        }
+        $bindings = array_map(function ($binding) {
+            if ($binding === null) {
+                return 'NULL';
+            }
+            if (is_bool($binding)) {
+                return $binding ? '1' : '0';
+            }
+            if (is_numeric($binding)) {
+                return $binding;
+            }
+            return "'" . addslashes((string) $binding) . "'";
+        }, $bindings);
 
-        return 'OTHER';
-    }
-
-    private function formatTrace(array $trace): string
-    {
-        $formatted = '';
-        foreach ($trace as $i => $frame) {
-            $file = $frame['file'] ?? 'unknown';
-            $line = $frame['line'] ?? '0';
-            $formatted .= "#{$i} {$file}({$line})\n";
-        }
-
-        return $formatted;
+        return vsprintf(str_replace('?', '%s', $sql), $bindings);
     }
 }

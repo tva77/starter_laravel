@@ -42,63 +42,54 @@ trait ChangeLogTrait
         $ignored = ['created_at', 'updated_at', 'deleted_at'];
 
         if (empty($lastState)) {
-            foreach ($currentState as $column => $value) {
-                if (in_array($column, $ignored)) {
-                    continue;
-                }
-                $this->createLogEntry($user, 'created', $column, '', $value);
-            }
-
+            $newValues = array_diff_key($currentState, array_flip($ignored));
+            $this->createLogEntry($user, 'created', [], $newValues);
             return;
         }
 
+        $oldValues = [];
+        $newValues = [];
         foreach ($currentState as $column => $value) {
             if (in_array($column, $ignored)) {
                 continue;
             }
             $oldValue = $lastState[$column] ?? null;
-
             if (isset($lastState[$column]) && $value != $oldValue) {
-                $this->createLogEntry($user, 'changed', $column, $oldValue, $value);
+                $oldValues[$column] = $oldValue;
+                $newValues[$column] = $value;
             }
         }
+
+        if (empty($newValues)) {
+            return;
+        }
+
+        $this->createLogEntry($user, 'changed', $oldValues, $newValues);
     }
 
     private function registerDeletionLog(): void
     {
         $user = Auth::user();
-        foreach ($this->toArray() as $column => $value) {
-            if (! empty($value)) {
-                $this->createLogEntry($user, 'deleted', $column, $value, '');
-            }
-        }
+        $ignored = ['created_at', 'updated_at', 'deleted_at'];
+        $values = array_diff_key($this->toArray(), array_flip($ignored));
+        $this->createLogEntry($user, 'deleted', $values, []);
     }
 
-    private function createLogEntry($user, string $operation, string $column, mixed $oldValue, mixed $newValue): void
+    private function createLogEntry($user, string $operation, array $oldValues, array $newValues): void
     {
-        $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 10);
-        $traceString = '';
-        foreach ($trace as $i => $frame) {
-            $file = $frame['file'] ?? 'unknown';
-            $line = $frame['line'] ?? '0';
-            $traceString .= "#{$i} {$file}({$line})\n";
-        }
+        $userId = $user?->id && \App\Models\User::where('id', $user->id)->exists() ? $user->id : null;
 
         SystemLog::create([
-            'user_id' => $user?->id,
-            'system_unit_id' => $user?->current_unit_id ?? null,
+            'user_id' => $userId,
+            'system_unit_id' => $userId ? ($user->current_unit_id ?? null) : null,
             'action' => $operation,
             'table_name' => $this->getTable(),
             'row_id' => $this->getKey(),
-            'column_name' => $column,
-            'old_value' => is_scalar($oldValue) ? (string) $oldValue : serialize($oldValue),
-            'new_value' => is_scalar($newValue) ? (string) $newValue : serialize($newValue),
+            'old_value' => empty($oldValues) ? null : json_encode($oldValues),
+            'new_value' => empty($newValues) ? null : json_encode($newValues),
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
             'transaction_id' => $this->transactionId,
-            'log_trace' => $traceString,
-            'class_name' => request()->route()?->getControllerClass() ?? '',
-            'php_sapi' => php_sapi_name(),
         ]);
     }
 }

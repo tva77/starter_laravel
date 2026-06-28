@@ -25,8 +25,6 @@ class UserResource extends JsonResource
             'units' => $this->whenLoaded('units'),
             'roles' => $this->whenLoaded('roles'),
             'permissions' => $this->whenLoaded('permissions'),
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
         ];
     }
 }

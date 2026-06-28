@@ -13,8 +13,6 @@ class LogService
         string $action,
         ?string $tableName = null,
         ?int $rowId = null,
-        ?array $oldValues = null,
-        ?array $newValues = null,
         ?string $ipAddress = null,
         ?string $userAgent = null
     ): SystemLog {
@@ -24,8 +22,6 @@ class LogService
             'action' => $action,
             'table_name' => $tableName,
             'row_id' => $rowId,
-            'old_values' => $oldValues,
-            'new_values' => $newValues,
             'ip_address' => $ipAddress,
             'user_agent' => $userAgent,
         ]);
@@ -35,8 +31,6 @@ class LogService
         User $user,
         string $action,
         Model $model,
-        ?array $oldValues = null,
-        ?array $newValues = null,
         ?string $ipAddress = null,
         ?string $userAgent = null
     ): SystemLog {
@@ -45,8 +39,6 @@ class LogService
             action: $action,
             tableName: $model->getTable(),
             rowId: $model->getKey(),
-            oldValues: $oldValues,
-            newValues: $newValues,
             ipAddress: $ipAddress,
             userAgent: $userAgent
         );

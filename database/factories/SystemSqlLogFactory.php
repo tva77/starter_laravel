@@ -26,21 +26,13 @@ class SystemSqlLogFactory extends Factory
 
         return [
             'logdate' => $now,
-            'log_year' => $now->format('Y'),
-            'log_month' => $now->format('m'),
-            'log_day' => $now->format('d'),
             'login' => fake()->optional()->safeEmail(),
-            'database_name' => 'sqlite',
             'sql_command' => $sql,
-            'statement_type' => $type,
             'access_ip' => fake()->ipv4(),
             'transaction_id' => fake()->uuid(),
-            'log_trace' => null,
             'session_id' => fake()->uuid(),
             'class_name' => '',
             'php_sapi' => 'fpm-fcgi',
-            'request_id' => null,
-            'execution_time' => fake()->randomFloat(2, 0.01, 50),
         ];
     }
 }

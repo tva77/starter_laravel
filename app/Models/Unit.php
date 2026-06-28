@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\ChangeLogTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Multitenancy\Models\Tenant;
 
 class Unit extends Tenant
 {
-    use HasFactory;
+    use HasFactory, ChangeLogTrait;
 
     protected $table = 'system_units';
 

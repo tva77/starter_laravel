@@ -12,12 +12,11 @@ class SystemRequestLog extends Model
 
     protected $table = 'system_request_logs';
 
+    public $timestamps = false;
+
     protected $fillable = [
         'endpoint',
         'logdate',
-        'log_year',
-        'log_month',
-        'log_day',
         'session_id',
         'user_id',
         'login',
@@ -30,8 +29,6 @@ class SystemRequestLog extends Model
         'query_string',
         'request_headers',
         'request_body',
-        'request_duration',
-        'php_sapi',
     ];
 
     protected $casts = [
