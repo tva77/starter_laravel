@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Rotas públicas
-Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:1,1');
 
 // Rotas protegidas
 Route::middleware('auth:sanctum')->group(function () {
@@ -26,11 +26,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/refresh', [AuthController::class, 'refresh']);
 
     // UFs
-    Route::get('/ufs', [UfController::class, 'index'])->middleware('throttle:60,1');
-    Route::get('/ufs/{uf}', [UfController::class, 'show'])->middleware('throttle:60,1');
-    Route::get('/ufs/{uf}/cidades', [UfController::class, 'cidades'])->middleware('throttle:60,1');
+    Route::get('/ufs', [UfController::class, 'index'])->middleware('throttle:1,1');
+    Route::get('/ufs/{uf}', [UfController::class, 'show'])->middleware('throttle:1,1');
+    Route::get('/ufs/{uf}/cidades', [UfController::class, 'cidades'])->middleware('throttle:1,1');
 
     // Cidades
-    Route::get('/cidades', [CidadeController::class, 'index'])->middleware('throttle:60,1');
-    Route::get('/cidades/{cidade}', [CidadeController::class, 'show'])->middleware('throttle:60,1');
+    Route::get('/cidades', [CidadeController::class, 'index'])->middleware('throttle:1,1');
+    Route::get('/cidades/{cidade}', [CidadeController::class, 'show'])->middleware('throttle:1,1');
 });
